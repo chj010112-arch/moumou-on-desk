@@ -373,7 +373,7 @@ function createPetWindow() {
     petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     petWindow.setOpacity(prefs.opacity);
   }
-  petWindow.setIgnoreMouseEvents(true, { forward: true });
+  forcePetClickThrough(true);
 
   if (process.platform === 'win32') {
     // 防止 Windows 11 DWM 在失焦/获焦时向无边框透明窗顶部重绘白色非客户区残影
@@ -568,7 +568,8 @@ function createTray() {
   const iconPath = path.join(ASSETS_DIR, 'icons', 'tray.png');
   const icon = nativeImage.createFromPath(iconPath);
   tray = new Tray(icon);
-  tray.setToolTip('哞哞桌宠 — 双击打开控制台');
+  tray.setToolTip('哞哞桌宠 — 单击或双击打开控制台');
+  tray.on('click', () => openControlPanel());
   tray.on('double-click', () => openControlPanel());
   rebuildTrayMenu();
 }
@@ -579,10 +580,22 @@ function registerIpc() {
   ipcMain.on('pet:set-click-through', (_event, ignore) => {
     if (!petWindow || petWindow.isDestroyed()) return;
     if (dragState) {
-      petWindow.setIgnoreMouseEvents(false);
+      setPetClickThrough(false);
       return;
     }
-    petWindow.setIgnoreMouseEvents(Boolean(ignore), { forward: true });
+    // 防止渲染进程在鼠标仍在角色/气泡区时误开启点击穿透导致永久点不到
+    if (ignore) {
+      const cursor = screen.getCursorScreenPoint();
+      const bounds = petWindow.getBounds();
+      const metrics = getPetWindowMetrics(prefs.petSize);
+      const snap = engine ? engine.getDisplaySnapshot() : null;
+      const hit = isCursorOverPetInteractive(cursor, bounds, metrics, Boolean(snap?.bubble?.text));
+      if (hit.overPet || hit.overBubble) {
+        setPetClickThrough(false);
+        return;
+      }
+    }
+    setPetClickThrough(Boolean(ignore));
   });
 
   ipcMain.on('pet:drag-start', () => {
@@ -602,7 +615,7 @@ function registerIpc() {
       lastCursorY: cursor.y,
       moved: false,
     };
-    petWindow.setIgnoreMouseEvents(false);
+    forcePetClickThrough(false);
   });
 
   ipcMain.on('pet:drag-move', () => {
@@ -807,23 +820,43 @@ function registerIpc() {
 
 let lastMainClickThrough = true;
 
+function setPetClickThrough(ignore) {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  const next = Boolean(ignore);
+  if (lastMainClickThrough === next) return;
+  forcePetClickThrough(next);
+}
+
+function forcePetClickThrough(ignore) {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  const next = Boolean(ignore);
+  lastMainClickThrough = next;
+  if (next) {
+    petWindow.setIgnoreMouseEvents(true, { forward: true });
+  } else {
+    petWindow.setIgnoreMouseEvents(false);
+  }
+}
+
 function isCursorOverPetInteractive(cursor, bounds, metrics, hasBubble) {
   const relX = cursor.x - bounds.x;
   const relY = cursor.y - bounds.y;
   if (relX < 0 || relY < 0 || relX > bounds.width || relY > bounds.height) {
     return { overPet: false, overBubble: false };
   }
+  const petLeft = Math.round((bounds.width - metrics.petSize) / 2);
+  const pad = 8;
   const overPet =
-    relX >= metrics.petLeft &&
-    relX <= metrics.petLeft + metrics.petSize &&
-    relY >= metrics.petTop &&
-    relY <= metrics.petTop + metrics.petSize;
+    relX >= petLeft - pad &&
+    relX <= petLeft + metrics.petSize + pad &&
+    relY >= metrics.petTop - pad &&
+    relY <= metrics.petTop + metrics.petSize + pad;
   const overBubble =
     Boolean(hasBubble) &&
-    relX >= 10 &&
-    relX <= bounds.width - 10 &&
-    relY >= 6 &&
-    relY <= metrics.petTop;
+    relX >= 6 &&
+    relX <= bounds.width - 6 &&
+    relY >= 4 &&
+    relY <= metrics.petTop + 4;
   return { overPet, overBubble };
 }
 
@@ -849,15 +882,12 @@ function startBackgroundLoops() {
     const bounds = petWindow.getBounds();
     const metrics = getPetWindowMetrics(prefs.petSize);
 
-    // 主进程坐标直算精准命中，彻底兜底 Windows 下透明窗口 click-through 偶发不响应问题
+    // 主进程坐标直算作为唯一真源控制点击穿透，彻底消除 Windows 透明窗点击锁死
     if (!dragState) {
       const snap = engine ? engine.getDisplaySnapshot() : null;
       const hit = isCursorOverPetInteractive(cursor, bounds, metrics, Boolean(snap?.bubble?.text));
       const shouldIgnore = !(hit.overPet || hit.overBubble);
-      if (shouldIgnore !== lastMainClickThrough) {
-        lastMainClickThrough = shouldIgnore;
-        petWindow.setIgnoreMouseEvents(shouldIgnore, { forward: true });
-      }
+      setPetClickThrough(shouldIgnore);
       if (prefs.miniMode && hit.overPet !== miniHovered) {
         miniHovered = hit.overPet;
         broadcastUpdate();
@@ -869,7 +899,7 @@ function startBackgroundLoops() {
     const dx = Math.max(-1, Math.min(1, (cursor.x - centerX) / 420));
     const dy = Math.max(-1, Math.min(1, (cursor.y - centerY) / 360));
     petWindow.webContents.send('pet:cursor', { dx, dy });
-  }, 80);
+  }, 40);
 }
 
 app.on('second-instance', () => {

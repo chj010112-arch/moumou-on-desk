@@ -1,6 +1,6 @@
 {
   "name": "moumou-on-desk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "MouMou Team",
   "description": "哞哞桌宠 — 独立桌面陪伴与 AI 状态感知宠物（支持通用本地 HTTP 接入与可选开发工具联动）",
   "main": "src/main/main.js",

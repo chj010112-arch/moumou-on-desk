@@ -19,7 +19,7 @@
 
 适合所有 Windows 同事，**无需安装 Node.js 或拉取代码**：
 
-1. 打开本仓库 [Releases 页面](https://github.com/chj010112-arch/moumou-on-desk/releases/latest)，下载最新安装包 `MouMou-on-Desk-Setup-0.1.0-x64.exe`；
+1. 打开本仓库 [Releases 页面](https://github.com/chj010112-arch/moumou-on-desk/releases/latest)，下载最新安装包 `MouMou-on-Desk-Setup-0.1.1-x64.exe`；
 2. 双击安装（支持自选安装目录，自动创建桌面与开始菜单快捷方式「**哞哞桌宠**」）；
    - *注：安装包暂未配置商业代码签名证书，首次运行如遇 Windows SmartScreen 蓝屏提醒，点击「**更多信息 → 仍要运行**」即可。*
 3. 启动后右下角即会出现哞哞，**双击哞哞**或右键菜单可打开控制台。
@@ -66,7 +66,7 @@ npm run demo
 npm run build:win
 ```
 
-打包完成后，安装包位于 `dist/MouMou-on-Desk-Setup-0.1.0-x64.exe`，免安装解压版位于 `dist/win-unpacked/`。
+打包完成后，安装包位于 `dist/MouMou-on-Desk-Setup-0.1.1-x64.exe`，免安装解压版位于 `dist/win-unpacked/`。
 
 ---
 

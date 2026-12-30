@@ -1,4 +1,4 @@
-import { MouMou3DStage } from './moumou-3d-animator.js';
+'use strict';
 
 const petHitbox = document.getElementById('pet-hitbox');
 const petCanvas = document.getElementById('pet-canvas');
@@ -16,7 +16,6 @@ const bubbleText = document.getElementById('bubble-text');
 const bubbleClose = document.getElementById('bubble-close');
 
 let currentPayload = null;
-let lastClickThrough = null;
 let lastSoundSeq = 0;
 let audioCtx = null;
 
@@ -27,33 +26,31 @@ let downY = 0;
 let clickTimer = null;
 
 let stage3d = null;
+let stage3dLoading = null;
 let loadedGlbUrl = '';
 let lastCanvasSize = 0;
 
-function ensureStage3D(size) {
+async function ensureStage3D(size) {
   if (!stage3d) {
-    stage3d = new MouMou3DStage(petCanvas);
-    stage3d.start();
+    if (!stage3dLoading) {
+      stage3dLoading = import('./moumou-3d-animator.js')
+        .then(({ MouMou3DStage }) => {
+          stage3d = new MouMou3DStage(petCanvas);
+          stage3d.start();
+          return stage3d;
+        })
+        .catch((err) => {
+          stage3dLoading = null;
+          throw err;
+        });
+    }
+    await stage3dLoading;
   }
-  if (size && size !== lastCanvasSize) {
+  if (stage3d && size && size !== lastCanvasSize) {
     lastCanvasSize = size;
     stage3d.resize(size, size);
   }
-}
-
-function setClickThrough(ignore) {
-  const next = Boolean(ignore);
-  if (lastClickThrough === next) return;
-  lastClickThrough = next;
-  window.moumouPet.setClickThrough(next);
-}
-
-function isPointOverInteractive(clientX, clientY) {
-  const el = document.elementFromPoint(clientX, clientY);
-  if (!el) return false;
-  if (petHitbox.contains(el)) return true;
-  if (!bubbleCard.classList.contains('hidden') && bubbleCard.contains(el)) return true;
-  return false;
+  return stage3d;
 }
 
 function playChime(kind) {
@@ -109,32 +106,34 @@ function render(payload) {
   spriteLayer.classList.toggle('hidden', use3D);
 
   if (use3D) {
-    try {
-      ensureStage3D(metrics.petSize);
-      stage3d.setState({
-        name: snapshot.state,
-        motion: snapshot.motion,
-        dragging: Boolean(snapshot.dragging),
-        miniMode: Boolean(prefs.miniMode),
-        miniEdge: prefs.miniEdge || 'right',
-        miniPeeked: Boolean(miniPeeked),
-        reactionPose: snapshot.pose,
-      });
+    ensureStage3D(metrics.petSize)
+      .then((stage) => {
+        if (!stage || currentPayload?.prefs?.renderMode === 'sprite') return;
+        stage.setState({
+          name: snapshot.state,
+          motion: snapshot.motion,
+          dragging: Boolean(snapshot.dragging),
+          miniMode: Boolean(prefs.miniMode),
+          miniEdge: prefs.miniEdge || 'right',
+          miniPeeked: Boolean(miniPeeked),
+          reactionPose: snapshot.pose,
+        });
 
-      const targetGlb = customGlbUrl || '';
-      if (targetGlb !== loadedGlbUrl) {
-        loadedGlbUrl = targetGlb;
-        if (targetGlb) {
-          stage3d.tryLoadCustomGlb(targetGlb);
-        } else {
-          stage3d.useBuiltInModel();
+        const targetGlb = customGlbUrl || '';
+        if (targetGlb !== loadedGlbUrl) {
+          loadedGlbUrl = targetGlb;
+          if (targetGlb) {
+            stage.tryLoadCustomGlb(targetGlb);
+          } else {
+            stage.useBuiltInModel();
+          }
         }
-      }
-    } catch (err) {
-      console.error('[moumou-3d] WebGL fallback to sprite:', err);
-      petCanvas.classList.add('hidden');
-      spriteLayer.classList.remove('hidden');
-    }
+      })
+      .catch((err) => {
+        console.error('[moumou-3d] WebGL fallback to sprite:', err);
+        petCanvas.classList.add('hidden');
+        spriteLayer.classList.remove('hidden');
+      });
   } else {
     if (stage3d) stage3d.stop();
     let poseFile = snapshot.pose;
@@ -215,32 +214,23 @@ function render(payload) {
 }
 
 window.addEventListener('pointermove', (e) => {
-  if (pointerDown) {
-    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-    if (!dragStarted && dist >= 4) {
-      dragStarted = true;
-    }
-    if (dragStarted) {
-      window.moumouPet.moveDrag();
-    }
-    return;
+  if (!pointerDown) return;
+  const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+  if (!dragStarted && dist >= 4) {
+    dragStarted = true;
   }
-  const interactive = isPointOverInteractive(e.clientX, e.clientY);
-  setClickThrough(!interactive);
-});
-
-window.addEventListener('pointerleave', () => {
-  if (!pointerDown) setClickThrough(true);
+  if (dragStarted) {
+    window.moumouPet.moveDrag();
+  }
 });
 
 petHitbox.addEventListener('pointerenter', () => {
-  setClickThrough(false);
+  window.moumouPet.setClickThrough(false);
   window.moumouPet.setMiniHover(true);
 });
 
 petHitbox.addEventListener('pointerleave', () => {
   window.moumouPet.setMiniHover(false);
-  if (!pointerDown) setClickThrough(true);
 });
 
 petHitbox.addEventListener('pointerdown', (e) => {
@@ -290,9 +280,8 @@ petHitbox.addEventListener('contextmenu', (e) => {
   window.moumouPet.openContextMenu();
 });
 
-bubbleCard.addEventListener('pointerenter', () => setClickThrough(false));
-bubbleCard.addEventListener('pointerleave', () => {
-  if (!pointerDown) setClickThrough(true);
+bubbleCard.addEventListener('pointerenter', () => {
+  window.moumouPet.setClickThrough(false);
 });
 
 bubbleCard.addEventListener('click', () => {
