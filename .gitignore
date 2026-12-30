@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+design/
+.env
+.env.*
+preset.json
+*.log
+.DS_Store
+Thumbs.db

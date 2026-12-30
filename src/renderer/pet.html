@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' file:; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' file: blob: data:;"
+    />
+    <title>哞哞桌宠</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../../node_modules/three/build/three.module.js",
+          "three/addons/": "../../node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="./pet.css" />
+  </head>
+  <body>
+    <main id="stage" class="stage">
+      <!-- 顶部悬浮毛玻璃气泡区 -->
+      <section id="bubble-wrap" class="bubble-wrap" aria-live="polite">
+        <div id="bubble-card" class="bubble-card hidden" data-tone="brand">
+          <div class="bubble-header">
+            <span class="bubble-dot"></span>
+            <span id="bubble-title" class="bubble-title">哞哞</span>
+            <button id="bubble-close" class="bubble-close" title="关闭气泡" aria-label="关闭">×</button>
+          </div>
+          <p id="bubble-text" class="bubble-text"></p>
+        </div>
+      </section>
+
+      <!-- 下方哞哞角色本体区 -->
+      <section id="pet-slot" class="pet-slot">
+        <div id="pet-hitbox" class="pet-hitbox" title="单击打招呼 · 双击开控制台 · 拖拽移动 · 右键菜单">
+          <!-- 备选：外部 .glb 3D 实时渲染画布 -->
+          <canvas id="pet-canvas" class="pet-canvas hidden"></canvas>
+
+          <!-- 默认：定版 3D 盲盒高帧率透明循环动图（WebP/APNG 优先，自动回退定版高清 PNG，带双层平滑淡入） -->
+          <div id="sprite-layer" class="sprite-layer">
+            <div id="pet-shadow" class="pet-shadow"></div>
+            <div id="pet-tilt" class="pet-tilt">
+              <div id="pet-motion" class="pet-motion" data-motion="breathe">
+                <img
+                  id="pet-image-back"
+                  class="pet-image pet-image-layer is-fading-out"
+                  src=""
+                  alt=""
+                  draggable="false"
+                />
+                <img
+                  id="pet-image"
+                  class="pet-image pet-image-layer"
+                  src="../../assets/poses/idle.png"
+                  alt="哞哞桌宠"
+                  draggable="false"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- 状态角标与微特效 -->
+          <span id="state-badge" class="state-badge hidden" data-tone="neutral"></span>
+          <div id="sleep-zzz" class="sleep-zzz hidden" aria-hidden="true">
+            <span>z</span><span>Z</span><span>z</span>
+          </div>
+          <div id="think-dots" class="think-dots hidden" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./pet.js"></script>
+  </body>
+</html>

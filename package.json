@@ -1,0 +1,88 @@
+{
+  "name": "moumou-on-desk",
+  "version": "0.1.0",
+  "author": "MouMou Team",
+  "description": "哞哞桌宠 — 独立桌面陪伴与 AI 状态感知宠物（支持通用本地 HTTP 接入与可选开发工具联动）",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "node launch.js",
+    "test": "node --test test/*.test.js",
+    "demo": "node adapters/demo-workflow.mjs",
+    "build:win": "electron-builder --win nsis",
+    "build:mac": "electron-builder --mac dmg"
+  },
+  "keywords": [
+    "moumou",
+    "desktop-pet",
+    "electron",
+    "ai-assistant"
+  ],
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.aistore.moumou-on-desk",
+    "productName": "哞哞桌宠",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "adapters/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "adapters/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "browser-extension",
+        "to": "browser-extension"
+      },
+      {
+        "from": "preset.example.json",
+        "to": "preset.example.json"
+      }
+    ],
+    "win": {
+      "icon": "assets/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "MouMou-on-Desk-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "哞哞桌宠",
+      "installerIcon": "assets/icons/icon.ico",
+      "uninstallerIcon": "assets/icons/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "icon": "assets/icons/icon.png",
+      "category": "public.app-category.productivity",
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    }
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

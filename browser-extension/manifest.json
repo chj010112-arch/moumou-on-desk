@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "哞哞桌宠 · 网页伴侣桥",
+  "version": "0.1.0",
+  "description": "在 Chrome / Edge 中与门店 AI 系统（aistore）聊天时，实时同步桌面哞哞桌宠动作（纯只读状态，不采集聊天内容）",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "icons": {
+    "32": "icons/icon-32.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "哞哞桌宠 · 网页联动设置",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "32": "icons/icon-32.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["page-hook.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content-bridge.js"],
+      "world": "ISOLATED",
+      "run_at": "document_start"
+    }
+  ]
+}

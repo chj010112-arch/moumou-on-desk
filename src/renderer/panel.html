@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';"
+    />
+    <title>哞哞桌宠 · 控制台</title>
+    <link rel="stylesheet" href="./panel.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero-card">
+        <div class="hero-left">
+          <div class="hero-avatar-wrap">
+            <img id="hero-avatar" src="../../assets/poses/idle.png" alt="哞哞" />
+          </div>
+          <div>
+            <div class="hero-title-row">
+              <h1>哞哞桌宠</h1>
+              <span id="hero-state-pill" class="pill pill-brand">待机陪伴</span>
+            </div>
+            <p id="hero-meta" class="hero-meta">本地 HTTP 网关启动中…</p>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button id="btn-toggle-mini" class="btn btn-secondary">贴边极简</button>
+          <button id="btn-toggle-dnd" class="btn btn-secondary">免打扰</button>
+          <button id="btn-reset-pos" class="btn btn-ghost">回到右下角</button>
+        </div>
+      </header>
+
+      <div class="grid-two">
+        <!-- 左栏：状态体验 + 自定义气泡 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>状态与姿势预览</h2>
+            <span class="muted-note">点击即可实时切换桌面哞哞状态</span>
+          </div>
+          <div id="state-grid" class="state-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>推送桌面气泡提醒</h2>
+            <span class="muted-note">可测试跟进提醒 / 简报 / 审批提示</span>
+          </div>
+          <form id="bubble-form" class="form-stack">
+            <div class="form-row">
+              <label>
+                <span>标题</span>
+                <input id="input-bubble-title" type="text" value="门店跟进提醒" maxlength="40" />
+              </label>
+              <label>
+                <span>色调</span>
+                <select id="select-bubble-tone">
+                  <option value="brand">品牌蓝（默认）</option>
+                  <option value="info">柔和青（查询）</option>
+                  <option value="success">成功绿（完成）</option>
+                  <option value="warning">暖橙黄（待确认）</option>
+                  <option value="danger">提醒红（异常）</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              <span>提醒内容</span>
+              <textarea id="input-bubble-text" rows="2" maxlength="200">王女士上次买的 3 段奶粉预计 3 天后喝完，记得温和回访哦～</textarea>
+            </label>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary">发送气泡到桌面</button>
+              <span id="bubble-feedback" class="feedback"></span>
+            </div>
+          </form>
+
+          <hr class="divider" />
+
+          <div class="card-head">
+            <h2>外观与行为设置</h2>
+          </div>
+          <div class="settings-list">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">形象引擎模式</div>
+                <div class="setting-sub">默认使用定版盲盒原画（优先播放 assets/animations/*.webp 循环动图）</div>
+              </div>
+              <select id="select-render-mode">
+                <option value="sprite">定版 2D 盲盒 / 高帧率循环动图（推荐）</option>
+                <option value="3d-live">实时 3D 骨骼模式（moumou.glb）</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">外部 3D 模型（.glb）</div>
+                <div id="label-glb" class="setting-sub">当前使用内置 3D 盲盒骨骼模型</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button id="btn-pick-glb" type="button" class="btn btn-secondary btn-sm">加载 .glb</button>
+                <button id="btn-clear-glb" type="button" class="btn btn-ghost btn-sm">恢复默认</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">桌宠尺寸</div>
+                <div class="setting-sub"><span id="label-size">160</span> px（建议 144–192 px）</div>
+              </div>
+              <input id="range-size" type="range" min="96" max="240" step="4" value="160" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">窗口不透明度</div>
+                <div class="setting-sub"><span id="label-opacity">100</span>%</div>
+              </div>
+              <input id="range-opacity" type="range" min="50" max="100" step="5" value="100" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">无操作自动打盹</div>
+                <div class="setting-sub">0 表示永不自动打盹</div>
+              </div>
+              <select id="select-sleep">
+                <option value="0">关闭</option>
+                <option value="60">1 分钟</option>
+                <option value="90">1.5 分钟</option>
+                <option value="180">3 分钟</option>
+                <option value="300">5 分钟</option>
+              </select>
+            </div>
+
+            <div class="toggle-grid">
+              <label class="toggle-item">
+                <input id="chk-topmost" type="checkbox" checked />
+                <span>始终置顶显示</span>
+              </label>
+              <label class="toggle-item">
+                <input id="chk-sound" type="checkbox" checked />
+                <span>柔和提示音效</span>
+              </label>
+              <label class="toggle-item">
+                <input id="chk-snap" type="checkbox" checked />
+                <span>拖到边缘自动贴边</span>
+              </label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- AI 编程工具一键接入（Codex & Antigravity） -->
+      <section class="card">
+        <div class="card-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h2>AI 编程工具一键接入（Codex &amp; Antigravity）</h2>
+            <span id="agents-summary-pill" class="pill pill-muted">检测中…</span>
+          </div>
+          <span class="muted-note">安全增量写入 Hook，完整保留已有配置 · 桌宠关闭时静默降级不阻塞</span>
+        </div>
+
+        <div class="agent-cards-grid">
+          <div class="agent-card" data-agent-id="antigravity">
+            <div class="agent-card-top">
+              <div>
+                <div class="agent-card-title">
+                  <span>Antigravity</span>
+                  <span id="pill-agent-antigravity" class="pill pill-muted">未接入</span>
+                </div>
+                <div id="meta-agent-antigravity" class="agent-card-meta">检测本机配置中…</div>
+              </div>
+            </div>
+            <div id="path-agent-antigravity" class="agent-card-path">~/.gemini/config/hooks.json</div>
+            <div class="agent-card-actions">
+              <button id="btn-install-antigravity" type="button" class="btn btn-primary btn-sm">一键接入</button>
+              <button id="btn-uninstall-antigravity" type="button" class="btn btn-ghost btn-sm">断开接入</button>
+              <button id="btn-test-antigravity" type="button" class="btn btn-secondary btn-sm">测试动作</button>
+            </div>
+          </div>
+
+          <div class="agent-card" data-agent-id="codex">
+            <div class="agent-card-top">
+              <div>
+                <div class="agent-card-title">
+                  <span>Codex</span>
+                  <span id="pill-agent-codex" class="pill pill-muted">未接入</span>
+                </div>
+                <div id="meta-agent-codex" class="agent-card-meta">检测本机配置中…</div>
+              </div>
+            </div>
+            <div id="path-agent-codex" class="agent-card-path">~/.codex/hooks.json &amp; config.toml</div>
+            <div class="agent-card-actions">
+              <button id="btn-install-codex" type="button" class="btn btn-primary btn-sm">一键接入</button>
+              <button id="btn-uninstall-codex" type="button" class="btn btn-ghost btn-sm">断开接入</button>
+              <button id="btn-test-codex" type="button" class="btn btn-secondary btn-sm">测试动作</button>
+            </div>
+          </div>
+        </div>
+        <div id="agents-feedback" class="feedback" style="margin-top:10px;min-height:18px;"></div>
+      </section>
+
+      <!-- 关联门店 AI 系统（可选连接器，不影响桌宠独立使用与分享） -->
+      <section class="card">
+        <div class="card-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h2>关联门店 AI 系统（可选连接器）</h2>
+            <span id="aistore-status-pill" class="pill pill-muted">未启用</span>
+          </div>
+          <span class="muted-note">零侵入松耦合 · 不配置即为纯净独立桌宠，方便分享他人</span>
+        </div>
+
+        <form id="aistore-form" class="form-stack">
+          <div class="form-row">
+            <label>
+              <span>站点显示名称</span>
+              <input id="input-site-name" type="text" value="门店 AI 助手" maxlength="40" />
+            </label>
+            <label>
+              <span>呼出悬浮窗快捷键</span>
+              <input id="input-site-hotkey" type="text" value="Alt+M" maxlength="24" />
+            </label>
+          </div>
+          <label>
+            <span>关联站点网址（如 http://127.0.0.1:18581 或公司线上域名，留空则关闭关联）</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="input-site-url" type="text" placeholder="例如 https://你的aistore域名 或 http://127.0.0.1:18581" />
+              <button id="btn-fill-local" type="button" class="btn btn-secondary" style="flex-shrink:0;white-space:nowrap;">填本地预览</button>
+            </div>
+          </label>
+          <div class="toggle-grid">
+            <label class="toggle-item">
+              <input id="chk-site-enabled" type="checkbox" />
+              <span>启用站点关联与快捷键呼出</span>
+            </label>
+            <label class="toggle-item">
+              <input id="chk-site-poll" type="checkbox" checked />
+              <span>后台感知新简报 / 跟进未读并冒泡提醒</span>
+            </label>
+          </div>
+          <div class="form-footer" style="flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary">保存并测试连通</button>
+            <button id="btn-open-aistore" type="button" class="btn btn-secondary">打开悬浮工作台 / 登录</button>
+            <button id="btn-poll-aistore" type="button" class="btn btn-ghost">立即检查新简报</button>
+            <button id="btn-logout-aistore" type="button" class="btn btn-ghost">清除登录态</button>
+            <span id="aistore-feedback" class="feedback"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- 底部两栏：在线会话 + HTTP 接入协议 -->
+      <div class="grid-two">
+        <section class="card">
+          <div class="card-head">
+            <h2>在线联动会话（<span id="session-count">0</span>）</h2>
+            <button id="btn-clear-sessions" class="btn btn-ghost btn-sm">清空会话</button>
+          </div>
+          <div id="session-list" class="session-list">
+            <div class="empty-state">暂无外部系统或 AI 工具上报会话，点击上方状态卡片或调用本地 HTTP 接口即可联动。</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>本地 HTTP 状态接入（127.0.0.1）</h2>
+            <button id="btn-copy-snippet" class="btn btn-secondary btn-sm">复制测试命令</button>
+          </div>
+          <p class="api-desc">
+            任何外部程序（门店 AI 后端、定时提醒、Claude Code / 编程工具 Hook）只需读取
+            <code id="runtime-path">~/.moumou-desk/runtime.json</code> 中的端口并 <code>POST /state</code> 或 <code>POST /bubble</code>：
+          </p>
+          <pre id="api-snippet" class="code-box"></pre>
+        </section>
+      </div>
+    </div>
+
+    <script src="./panel.js"></script>
+  </body>
+</html>

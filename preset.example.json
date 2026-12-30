@@ -1,0 +1,6 @@
+{
+  "siteName": "门店 AI 助手",
+  "baseUrl": "http://127.0.0.1:18581",
+  "pollUnread": true,
+  "hotkey": "Alt+M"
+}
