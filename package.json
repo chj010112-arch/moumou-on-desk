@@ -41,6 +41,7 @@
     "asarUnpack": [
       "adapters/**/*"
     ],
+    "afterPack": "tools/adhoc-sign-mac.cjs",
     "extraResources": [
       {
         "from": "browser-extension",
