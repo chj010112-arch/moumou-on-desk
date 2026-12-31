@@ -8,8 +8,8 @@
     "start": "node launch.js",
     "test": "node --test test/*.test.js",
     "demo": "node adapters/demo-workflow.mjs",
-    "build:win": "electron-builder --win nsis",
-    "build:mac": "electron-builder --mac dmg"
+    "build:win": "electron-builder --win nsis --publish never",
+    "build:mac": "electron-builder --mac dmg --arm64 --x64 --publish never"
   },
   "keywords": [
     "moumou",
