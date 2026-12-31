@@ -10,6 +10,11 @@ on:
         description: 'Release tag name (e.g. v0.2.0)'
         required: true
         default: 'v0.2.0'
+      smoke_only:
+        description: 'Only run macOS build + E2E smoke test without publishing a release'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -17,6 +22,7 @@ permissions:
 jobs:
   build-windows:
     name: Build Windows x64 (.exe)
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.smoke_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +51,7 @@ jobs:
           if-no-files-found: error
 
   build-macos:
-    name: Build macOS Apple Silicon & Intel (.dmg)
+    name: Build & Smoke-Test macOS (.dmg)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +72,9 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: npx electron-builder --mac dmg --arm64 --x64 --publish never
 
+      - name: Run macOS DMG & .app E2E smoke test
+        run: node tools/smoke-test-macos.mjs
+
       - name: Upload macOS installer artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -75,6 +84,7 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.smoke_only }}
     needs: [build-windows, build-macos]
     runs-on: ubuntu-latest
     steps:
@@ -111,7 +121,7 @@ jobs:
           > ```
 
           ### 本版本亮点
-          - **完整 macOS 适配**：原生 `NSPanel` 全屏应用悬浮不切桌面、18px 菜单栏托盘图标、隐藏 Dock 栏、原生 `Cmd+C / Cmd+V` 编辑菜单、`Option+Shift+M` 快捷键、Homebrew / nvm Node 自动探测与无 Node 兜底；
+          - **完整 macOS 适配（已通过云端 `macos-latest` 实机 `.dmg` 挂载与 `.app` 启动冒烟验证）**：原生 `NSPanel` 全屏应用悬浮不切桌面、18px 菜单栏托盘图标、隐藏 Dock 栏、原生 `Cmd+C / Cmd+V` 编辑菜单、`Option+Shift+M` 快捷键、Homebrew / nvm Node 自动探测与无 Node 兜底；
           - **14 套 20fps 高帧率透明循环 3D 盲盒动画**；
           - **一键接入 Codex & Antigravity** + **可选关联门店 AI 系统（`aistore`）与 Chrome/Edge 伴侣扩展**。
           EOF
