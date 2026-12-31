@@ -1,6 +1,6 @@
 {
   "name": "moumou-on-desk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": "MouMou Team",
   "description": "哞哞桌宠 — 独立桌面陪伴与 AI 状态感知宠物（支持通用本地 HTTP 接入与可选开发工具联动）",
   "main": "src/main/main.js",
@@ -75,11 +75,27 @@
       "deleteAppDataOnUninstall": false
     },
     "mac": {
-      "icon": "assets/icons/icon.png",
+      "icon": "assets/icons/icon-mac.png",
       "category": "public.app-category.productivity",
+      "artifactName": "MouMou-on-Desk-${version}-${arch}.${ext}",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
       "extendInfo": {
         "LSUIElement": true
       }
+    },
+    "dmg": {
+      "title": "哞哞桌宠 ${version}"
     }
   },
   "dependencies": {

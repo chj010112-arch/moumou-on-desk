@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { BrowserWindow, globalShortcut, screen, session } = require('electron');
+const { app, BrowserWindow, globalShortcut, screen, session } = require('electron');
 const {
   normalizeSiteUrl,
   extractLatestProactiveSummary,
@@ -332,6 +332,10 @@ function createAistoreConnector({ engine, assetsDir, getConfig, onStatusChange }
     const baseUrl = normalizeSiteUrl(cfg.baseUrl);
     if (!baseUrl) {
       return { ok: false, error: '请先在控制台配置关联站点网址' };
+    }
+
+    if (process.platform === 'darwin') {
+      app.focus({ steal: true });
     }
 
     if (workspaceWin && !workspaceWin.isDestroyed()) {

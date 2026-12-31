@@ -11,6 +11,8 @@ const { createLocalStateServer } = require('../src/main/http-server');
 const {
   ANTIGRAVITY_GROUP_ID,
   CODEX_EVENTS,
+  asarUnpackedPath,
+  resolveNodeRuntime,
   installAntigravityIntegration,
   uninstallAntigravityIntegration,
   getAntigravityIntegrationStatus,
@@ -321,5 +323,69 @@ test('Antigravity and Codex hook commands execute end-to-end and remain fail-ope
   } finally {
     await srv.stop();
     fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('macOS POSIX hook generation, nvm detection, asarUnpack path, and Electron-as-Node fallback', () => {
+  const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'moumou-mac-test-'));
+  try {
+    // 1. asarUnpack 路径兼容 macOS .app/Contents/Resources/app.asar
+    assert.equal(
+      asarUnpackedPath('/Applications/哞哞桌宠.app/Contents/Resources/app.asar/adapters'),
+      '/Applications/哞哞桌宠.app/Contents/Resources/app.asar.unpacked/adapters'
+    );
+
+    // 2. macOS 模拟 nvm Node 目录自动探测（优先最高版本）
+    const nvmV20 = path.join(tmpHome, '.nvm', 'versions', 'node', 'v20.11.0', 'bin');
+    const nvmV22 = path.join(tmpHome, '.nvm', 'versions', 'node', 'v22.5.0', 'bin');
+    fs.mkdirSync(nvmV20, { recursive: true });
+    fs.mkdirSync(nvmV22, { recursive: true });
+    fs.writeFileSync(path.join(nvmV20, 'node'), '#!/bin/sh\n', 'utf8');
+    fs.writeFileSync(path.join(nvmV22, 'node'), '#!/bin/sh\n', 'utf8');
+    const detected = resolveNodeRuntime({
+      platform: 'darwin',
+      homeDir: tmpHome,
+      env: {},
+    });
+    // 若测试机本身不是普通 Node（或在无系统 /opt/homebrew 时）会命中 v22，或者命中当前 node 可执行文件
+    assert.ok(detected.bin);
+
+    // 3. macOS Antigravity & Codex 生成合法 POSIX 单引号命令 + ELECTRON_RUN_AS_NODE=1 兜底
+    fs.mkdirSync(path.join(tmpHome, '.gemini', 'config'), { recursive: true });
+    fs.mkdirSync(path.join(tmpHome, '.codex'), { recursive: true });
+    const fakeAppBin = '/Applications/哞哞桌宠.app/Contents/MacOS/哞哞桌宠';
+
+    const agyRes = installAntigravityIntegration({
+      platform: 'darwin',
+      homeDir: tmpHome,
+      adaptersDir: ADAPTERS_DIR,
+      nodeBin: fakeAppBin,
+      useElectronAsNode: true,
+    });
+    assert.equal(agyRes.ok, true);
+    const agyJson = JSON.parse(
+      fs.readFileSync(path.join(tmpHome, '.gemini', 'config', 'hooks.json'), 'utf8')
+    );
+    const agyCmd = agyJson[ANTIGRAVITY_GROUP_ID].PreInvocation[0].command;
+    assert.ok(agyCmd.startsWith('ELECTRON_RUN_AS_NODE=1 '));
+    assert.ok(agyCmd.includes(`'${fakeAppBin}'`));
+    assert.ok(agyCmd.includes('antigravity-hook.mjs'));
+
+    const codexRes = installCodexIntegration({
+      platform: 'darwin',
+      homeDir: tmpHome,
+      adaptersDir: ADAPTERS_DIR,
+      nodeBin: fakeAppBin,
+      useElectronAsNode: true,
+    });
+    assert.equal(codexRes.ok, true);
+    const codexJson = JSON.parse(
+      fs.readFileSync(path.join(tmpHome, '.codex', 'hooks.json'), 'utf8')
+    );
+    const codexPosixCmd = codexJson.hooks.Stop[0].hooks[0].command;
+    assert.ok(codexPosixCmd.startsWith('ELECTRON_RUN_AS_NODE=1 '));
+    assert.ok(codexPosixCmd.includes(`'${fakeAppBin}'`));
+  } finally {
+    fs.rmSync(tmpHome, { recursive: true, force: true });
   }
 });

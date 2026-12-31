@@ -223,6 +223,52 @@ function syncMiniWindowSlide() {
   animatePetBoundsTo(target.x, target.y, 160);
 }
 
+function getAlwaysOnTopLevel() {
+  return process.platform === 'darwin' ? 'floating' : 'screen-saver';
+}
+
+function installMacApplicationMenu() {
+  if (process.platform !== 'darwin') return;
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        label: app.name || '哞哞桌宠',
+        submenu: [
+          { label: '打开哞哞控制台', click: () => openControlPanel() },
+          { type: 'separator' },
+          { role: 'hide', label: '隐藏' },
+          { role: 'hideOthers', label: '隐藏其他' },
+          { type: 'separator' },
+          {
+            label: '退出哞哞桌宠',
+            accelerator: 'Command+Q',
+            click: () => {
+              isQuitting = true;
+              app.quit();
+            },
+          },
+        ],
+      },
+      {
+        label: '编辑',
+        submenu: [
+          { role: 'undo', label: '撤销' },
+          { role: 'redo', label: '重做' },
+          { type: 'separator' },
+          { role: 'cut', label: '剪切' },
+          { role: 'copy', label: '拷贝' },
+          { role: 'paste', label: '粘贴' },
+          { role: 'selectAll', label: '全选' },
+        ],
+      },
+      {
+        label: '窗口',
+        submenu: [{ role: 'close', label: '关闭窗口' }],
+      },
+    ])
+  );
+}
+
 function applyPetWindowPrefs() {
   if (!petWindow || petWindow.isDestroyed()) return;
   const metrics = getPetWindowMetrics(prefs.petSize);
@@ -244,10 +290,7 @@ function applyPetWindowPrefs() {
     width: metrics.windowWidth,
     height: metrics.windowHeight,
   });
-  if (process.platform !== 'win32') {
-    petWindow.setOpacity(prefs.opacity);
-  }
-  petWindow.setAlwaysOnTop(prefs.alwaysOnTop, prefs.alwaysOnTop ? 'screen-saver' : 'normal');
+  petWindow.setAlwaysOnTop(prefs.alwaysOnTop, prefs.alwaysOnTop ? getAlwaysOnTopLevel() : 'normal');
 }
 
 function setPetVisibility(visible) {
@@ -353,6 +396,7 @@ function createPetWindow() {
     alwaysOnTop: prefs.alwaysOnTop,
     backgroundColor: '#00000000',
     ...(process.platform === 'win32' ? { backgroundMaterial: 'none' } : {}),
+    ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload-pet.js'),
       contextIsolation: true,
@@ -362,16 +406,17 @@ function createPetWindow() {
     },
   });
 
-  petWindow.removeMenu();
-  petWindow.setMenuBarVisibility(false);
+  if (process.platform !== 'darwin') {
+    petWindow.removeMenu();
+    petWindow.setMenuBarVisibility(false);
+  }
   petWindow.setBackgroundColor('#00000000');
 
   if (prefs.alwaysOnTop) {
-    petWindow.setAlwaysOnTop(true, 'screen-saver');
+    petWindow.setAlwaysOnTop(true, getAlwaysOnTopLevel());
   }
   if (process.platform === 'darwin' || process.platform === 'linux') {
     petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-    petWindow.setOpacity(prefs.opacity);
   }
   forcePetClickThrough(true);
 
@@ -410,6 +455,9 @@ function createPetWindow() {
 }
 
 function openControlPanel() {
+  if (process.platform === 'darwin') {
+    app.focus({ steal: true });
+  }
   if (panelWindow && !panelWindow.isDestroyed()) {
     panelWindow.show();
     panelWindow.focus();
@@ -566,11 +614,18 @@ function rebuildTrayMenu() {
 
 function createTray() {
   const iconPath = path.join(ASSETS_DIR, 'icons', 'tray.png');
-  const icon = nativeImage.createFromPath(iconPath);
+  let icon = nativeImage.createFromPath(iconPath);
+  if (process.platform === 'darwin') {
+    icon = icon.resize({ width: 18, height: 18, quality: 'best' });
+  }
   tray = new Tray(icon);
-  tray.setToolTip('哞哞桌宠 — 单击或双击打开控制台');
-  tray.on('click', () => openControlPanel());
-  tray.on('double-click', () => openControlPanel());
+  tray.setToolTip(
+    process.platform === 'darwin' ? '哞哞桌宠 — 点击打开菜单' : '哞哞桌宠 — 单击或双击打开控制台'
+  );
+  if (process.platform !== 'darwin') {
+    tray.on('click', () => openControlPanel());
+    tray.on('double-click', () => openControlPanel());
+  }
   rebuildTrayMenu();
 }
 
@@ -926,6 +981,11 @@ app.on('before-quit', async () => {
 });
 
 app.whenReady().then(async () => {
+  if (process.platform === 'darwin') {
+    if (app.dock) app.dock.hide();
+    installMacApplicationMenu();
+  }
+
   engine = new PetStateEngine({
     sleepTimeoutSec: prefs.sleepTimeoutSec,
     dnd: prefs.dnd,

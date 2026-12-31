@@ -102,18 +102,53 @@ function resolveNodeRuntime(options = {}) {
     return { bin: 'node', isElectronAsNode: false };
   }
 
+  const homeDir = options.homeDir || os.homedir();
+  const posixCandidates = [
+    '/opt/homebrew/bin/node',
+    '/usr/local/bin/node',
+    path.join(homeDir, '.volta', 'bin', 'node'),
+    path.join(homeDir, '.fnm', 'current', 'bin', 'node'),
+    path.join(homeDir, '.asdf', 'shims', 'node'),
+  ];
+
+  // macOS / Linux 从 GUI 启动时 PATH 不含 nvm，额外扫描 ~/.nvm/versions/node/*/bin/node（按版本倒序取最新）
+  try {
+    const nvmDir = path.join(homeDir, '.nvm', 'versions', 'node');
+    if (fs.existsSync(nvmDir)) {
+      const versions = fs
+        .readdirSync(nvmDir)
+        .filter((name) => /^v?\d+/.test(name))
+        .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+      for (const ver of versions) {
+        posixCandidates.push(path.join(nvmDir, ver, 'bin', 'node'));
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  for (const candidate of posixCandidates) {
+    if (fs.existsSync(candidate)) {
+      return { bin: candidate, isElectronAsNode: false };
+    }
+  }
+
   try {
     const out = execFileSync('which', ['node'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 1500,
     }).trim();
-    if (out) return { bin: out, isElectronAsNode: false };
+    if (out && fs.existsSync(out)) return { bin: out, isElectronAsNode: false };
   } catch {
     // ignore
   }
-  if (process.versions.electron && process.execPath && fs.existsSync(process.execPath)) {
-    return { bin: process.execPath, isElectronAsNode: true };
+  if (
+    (process.versions.electron || options.useElectronAsNode) &&
+    (options.electronExecPath || process.execPath) &&
+    fs.existsSync(options.electronExecPath || process.execPath)
+  ) {
+    return { bin: options.electronExecPath || process.execPath, isElectronAsNode: true };
   }
   return { bin: 'node', isElectronAsNode: false };
 }

@@ -6,13 +6,15 @@ const path = require('node:path');
 const { clampNumber } = require('../shared/geometry');
 const { normalizeSiteUrl } = require('../shared/aistore-stream');
 
+const DEFAULT_HOTKEY = process.platform === 'darwin' ? 'Option+Shift+M' : 'Alt+M';
+
 const DEFAULT_AISTORE = Object.freeze({
   enabled: false,
   siteName: '门店 AI 助手',
   baseUrl: '',
   pollUnread: true,
   pollIntervalSec: 30,
-  hotkey: 'Alt+M',
+  hotkey: DEFAULT_HOTKEY,
 });
 
 const DEFAULT_PREFS = Object.freeze({

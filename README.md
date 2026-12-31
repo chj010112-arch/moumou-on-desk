@@ -15,14 +15,23 @@
 
 ## 快速安装与使用（任选一种方式）
 
-### 方式一：直接下载 `.exe` 安装包（推荐，零依赖）
+### 方式一：直接下载安装包（推荐，Windows & macOS 双端零依赖）
 
-适合所有 Windows 同事，**无需安装 Node.js 或拉取代码**：
+适合所有同事，**无需安装 Node.js 或拉取代码**：
 
-1. 打开本仓库 [Releases 页面](https://github.com/chj010112-arch/moumou-on-desk/releases/latest)，下载最新安装包 `MouMou-on-Desk-Setup-0.1.1-x64.exe`；
-2. 双击安装（支持自选安装目录，自动创建桌面与开始菜单快捷方式「**哞哞桌宠**」）；
-   - *注：安装包暂未配置商业代码签名证书，首次运行如遇 Windows SmartScreen 蓝屏提醒，点击「**更多信息 → 仍要运行**」即可。*
-3. 启动后右下角即会出现哞哞，**双击哞哞**或右键菜单可打开控制台。
+1. 打开本仓库 [Releases 页面](https://github.com/chj010112-arch/moumou-on-desk/releases/latest)，按系统选择对应安装包：
+   - **Windows 64 位**：下载 `MouMou-on-Desk-Setup-0.2.0-x64.exe` 双击安装（如遇 Windows SmartScreen 提醒，点「**更多信息 → 仍要运行**」即可）；
+   - **macOS Apple Silicon（M1 / M2 / M3 / M4）**：下载 `MouMou-on-Desk-0.2.0-arm64.dmg`；
+   - **macOS Intel 芯片**：下载 `MouMou-on-Desk-0.2.0-x64.dmg`。
+2. **macOS 首次启动说明**：打开 `.dmg` 将「**哞哞桌宠**」拖入「应用程序」文件夹；由于暂未配置 Apple 开发者商业公证证书，如首次双击提示「已损坏，无法打开」，在 Mac 终端执行一次下方命令解除下载隔离属性即可永久正常打开：
+
+   ```bash
+   xattr -cr "/Applications/哞哞桌宠.app"
+   ```
+
+3. 启动后桌面右下角即会出现哞哞：
+   - **Windows**：单击/双击/右键哞哞，或单击右下角系统托盘图标打开控制台；
+   - **macOS**：单击/双击/右键哞哞，或点击屏幕顶部菜单栏哞哞图标 →「打开哞哞控制台」（支持全屏应用悬浮不切桌面）。
 
 ---
 
@@ -60,13 +69,17 @@ npm test
 npm run demo
 ```
 
-#### 自行打包 Windows `.exe` 安装包
+#### 自行打包安装包
 
 ```bash
+# Windows 打包（产物：dist/MouMou-on-Desk-Setup-0.2.0-x64.exe）
 npm run build:win
+
+# macOS 打包（需在 Mac 电脑运行，产出 arm64 + x64 双架构 .dmg）
+npm run build:mac
 ```
 
-打包完成后，安装包位于 `dist/MouMou-on-Desk-Setup-0.1.1-x64.exe`，免安装解压版位于 `dist/win-unpacked/`。
+> 本仓库已内置 `.github/workflows/release.yml` 自动发版流水线：推送 `v*` 标签即可在 GitHub Actions 自动并行编译 Windows `.exe` 与 macOS（Apple Silicon / Intel）`.dmg` 并发布到 Releases。
 
 ---
 
@@ -97,7 +110,7 @@ node adapters/setup-agent-hooks.mjs --uninstall all
 1. 双击哞哞打开控制台 → 找到「**关联门店 AI 系统（可选连接器）**」；
 2. 填入站点地址（如公司线上域名或本地 `http://127.0.0.1:18581`）→ 点击「**保存并测试连通**」；
 3. 点击「**打开悬浮工作台 / 登录**」登录一次自己的门店账号，即可获得：
-   - `Alt+M`（可自定义）全局快捷键呼出/收起悬浮工作台；
+   - `Alt+M`（Windows）/ `Option+Shift+M`（macOS，可自定义）全局快捷键呼出/收起悬浮工作台；
    - 后台自动轮询新简报与未读跟进提醒并弹出桌面气泡；
    - 对话全流程实时驱动哞哞动作。
 4. **团队预设分发**：可在安装包同目录或 `resources/` 目录放一个仅含公开域名的 `preset.json`（参考 `preset.example.json`，不含任何个人凭据），同事首次打开即自动带出站点地址。
